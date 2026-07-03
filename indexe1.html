@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<title>甘特圖管理系統</title>
+
+<style>
+body{
+font-family:Arial;
+background:#f5f7fa;
+margin:20px;
+}
+
+h1{
+text-align:center;
+}
+
+.container{
+display:flex;
+gap:20px;
+}
+
+.left{
+width:320px;
+background:white;
+padding:15px;
+border-radius:10px;
+box-shadow:0 3px 10px rgba(0,0,0,.1);
+}
+
+.right{
+flex:1;
+overflow:auto;
+background:white;
+padding:15px;
+border-radius:10px;
+box-shadow:0 3px 10px rgba(0,0,0,.1);
+}
+
+input,select{
+width:100%;
+padding:8px;
+margin-bottom:10px;
+}
+
+button{
+padding:10px;
+margin:5px 0;
+width:100%;
+cursor:pointer;
+}
+
+table{
+border-collapse:collapse;
+width:max-content;
+}
+
+th,td{
+border:1px solid #ddd;
+padding:5px;
+text-align:center;
+min-width:30px;
+height:30px;
+}
+
+.task{
+text-align:left;
+min-width:180px;
+}
+
+.bar{
+height:22px;
+border-radius:5px;
+color:white;
+font-size:12px;
+display:flex;
+align-items:center;
+justify-content:center;
+}
+
+.today{
+background:red!important;
+width:2px;
+}
+
+</style>
+
+</head>
+<body>
+
+<h1>專案甘特圖</h1>
+
+<div class="container">
+
+<div class="left">
+
+<input id="name" placeholder="任務名稱">
+
+<label>開始日期</label>
+<input type="date" id="start">
+
+<label>結束日期</label>
+<input type="date" id="end">
+
+<label>完成度%</label>
+<input type="number" id="progress" value="0">
+
+<label>分類</label>
+
+<select id="color">
+<option value="#4CAF50">綠色</option>
+<option value="#2196F3">藍色</option>
+<option value="#FF9800">橘色</option>
+<option value="#E91E63">粉色</option>
+<option value="#9C27B0">紫色</option>
+</select>
+
+<button onclick="addTask()">新增任務</button>
+
+<button onclick="exportData()">匯出JSON</button>
+
+<input type="file" onchange="importData(event)">
+
+</div>
+
+<div class="right">
+
+<div id="gantt"></div>
+
+</div>
+
+</div>
+
+<script>
+
+let tasks=[];
+
+function addTask(){
+
+let t={
+name:name.value,
+start:start.value,
+end:end.value,
+progress:progress.value,
+color:color.value
+}
+
+tasks.push(t);
+
+render();
+
+}
+
+function render(){
+
+if(tasks.length==0){
+gantt.innerHTML="";
+return;
+}
+
+let min=new Date(tasks[0].start);
+
+let max=new Date(tasks[0].end);
+
+tasks.forEach(t=>{
+
+if(new Date(t.start)<min)min=new Date(t.start);
+
+if(new Date(t.end)>max)max=new Date(t.end);
+
+})
+
+let days=[];
+
+let d=new Date(min);
+
+while(d<=max){
+
+days.push(new Date(d));
+
+d.setDate(d.getDate()+1);
+
+}
+
+let html="<table>";
+
+html+="<tr>";
+
+html+="<th class='task'>任務</th>";
+
+days.forEach(day=>{
+
+html+="<th>"+(day.getMonth()+1)+"/"+day.getDate()+"</th>";
+
+})
+
+html+="</tr>";
+
+tasks.forEach(t=>{
+
+html+="<tr>";
+
+html+="<td class='task'>"+t.name+"<br>"+t.progress+"%</td>";
+
+days.forEach(day=>{
+
+let s=new Date(t.start);
+
+let e=new Date(t.end);
+
+if(day>=s && day<=e){
+
+html+="<td style='background:"+t.color+"'></td>";
+
+}else{
+
+html+="<td></td>";
+
+}
+
+})
+
+html+="</tr>";
+
+})
+
+html+="</table>";
+
+gantt.innerHTML=html;
+
+}
+
+function exportData(){
+
+let data=JSON.stringify(tasks);
+
+let blob=new Blob([data]);
+
+let a=document.createElement("a");
+
+a.href=URL.createObjectURL(blob);
+
+a.download="gantt.json";
+
+a.click();
+
+}
+
+function importData(e){
+
+let reader=new FileReader();
+
+reader.onload=function(){
+
+tasks=JSON.parse(reader.result);
+
+render();
+
+}
+
+reader.readAsText(e.target.files[0]);
+
+}
+
+</script>
+
+</body>
+</html>
